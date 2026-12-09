@@ -102,7 +102,12 @@ class _LatestCard extends StatelessWidget {
           SectionTitle(
             'Pengukuran terakhir',
             muted: true,
-            trailing: ClassChip(latest.classification),
+            trailing: latest.isWater
+                ? ClassChip(latest.classification)
+                : Text(
+                    latest.liquid.name,
+                    style: TextStyle(fontSize: 14, color: t.mutedForeground),
+                  ),
           ),
           const SizedBox(height: 16),
           MeasurementImage(measurement: latest, aspectRatio: 4 / 3),

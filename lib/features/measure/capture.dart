@@ -6,6 +6,7 @@ import '../../app/router.dart';
 import '../../data/app_data.dart';
 import '../../data/models.dart';
 import '../../engine/image_ops.dart';
+import '../../engine/sfe.dart';
 import '../../ui/surf_card.dart';
 import 'analysis_service.dart';
 
@@ -20,6 +21,7 @@ class PendingCapture {
     this.source, {
     DateTime? capturedAt,
     this.sampleId = '',
+    this.liquidId = Liquid.waterId,
     this.image,
     this.outcome,
   }) : capturedAt = capturedAt ?? DateTime.now();
@@ -29,6 +31,9 @@ class PendingCapture {
   final DateTime capturedAt;
   final String sampleId;
 
+  /// Probe liquid of the drop.
+  final String liquidId;
+
   /// Decoded grayscale photo (analysis resolution).
   final GrayImage? image;
 
@@ -37,6 +42,7 @@ class PendingCapture {
 
   PendingCapture copyWith({
     String? sampleId,
+    String? liquidId,
     GrayImage? image,
     AnalysisOutcome? outcome,
   }) => PendingCapture(
@@ -44,6 +50,7 @@ class PendingCapture {
     source,
     capturedAt: capturedAt,
     sampleId: sampleId ?? this.sampleId,
+    liquidId: liquidId ?? this.liquidId,
     image: image ?? this.image,
     outcome: outcome ?? this.outcome,
   );
@@ -58,6 +65,7 @@ class PendingCapture {
       id: id,
       sampleId: sampleId,
       capturedAt: capturedAt,
+      liquidId: liquidId,
       imagePath: path,
     );
   }
@@ -79,6 +87,7 @@ void startAnalysis(
     path,
     source,
     sampleId: context.appData.defaultSampleId,
+    liquidId: context.appData.defaultLiquidId,
   );
   final router = GoRouter.of(context);
   if (replace) {

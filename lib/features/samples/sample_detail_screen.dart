@@ -7,6 +7,7 @@ import '../../app/theme/surf_tokens.dart';
 import '../../data/format.dart';
 import '../../data/app_data.dart';
 import 'sample_editor.dart';
+import 'sfe_card.dart';
 import '../../ui/angle_gauge.dart';
 import '../../ui/measurement_row.dart';
 import '../../ui/screen_header.dart';
@@ -78,7 +79,7 @@ class SampleDetailScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   SectionTitle(
-                    'Rata-rata sudut',
+                    'Rata-rata sudut air',
                     muted: true,
                     trailing: Text(
                       'n = ${stats.n}',
@@ -146,6 +147,7 @@ class SampleDetailScreen extends StatelessWidget {
                 ],
               ),
             ),
+          SfeCard(sampleId: sample.id),
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

@@ -35,7 +35,7 @@ class CompareScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SectionTitle('Sudut kontak per sampel', muted: true),
+                const SectionTitle('Sudut kontak air per sampel', muted: true),
                 const SizedBox(height: 12),
                 CompareChart(
                   bars: [

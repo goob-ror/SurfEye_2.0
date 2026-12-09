@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import '../engine/analysis.dart';
+import '../engine/sfe.dart';
 
 /// Wettability class from the mean contact angle.
 enum Classification {
@@ -141,6 +142,7 @@ class Measurement {
     required this.heightMm,
     required this.tiltDeg,
     required this.confidence,
+    this.liquidId = Liquid.waterId,
     this.reviewReason,
     this.imagePath,
     this.thumbnail,
@@ -157,6 +159,7 @@ class Measurement {
     required String id,
     required String sampleId,
     required DateTime capturedAt,
+    String liquidId = Liquid.waterId,
     String? imagePath,
   }) => Measurement(
     id: id,
@@ -172,6 +175,7 @@ class Measurement {
     heightMm: 0,
     tiltDeg: a.tiltDeg,
     confidence: a.confidence,
+    liquidId: liquidId,
     reviewReason: a.reviewReason,
     imagePath: imagePath,
     analysis: a,
@@ -194,6 +198,14 @@ class Measurement {
 
   /// 0–1. Below the gate the measurement is flagged for review.
   final double confidence;
+
+  /// Probe liquid of the drop ([Liquid.id]); water unless set.
+  final String liquidId;
+
+  Liquid get liquid => liquidById(liquidId);
+
+  /// Wettability classes and reference ranges are defined for water.
+  bool get isWater => liquidId == Liquid.waterId;
 
   /// Set when the automatic pipeline wants a human to check the contour.
   final String? reviewReason;
@@ -226,6 +238,7 @@ class Measurement {
     Uint8List? thumbnail,
     int? imageBytes,
     String? sampleId,
+    String? liquidId,
   }) => Measurement(
     id: id,
     sampleId: sampleId ?? this.sampleId,
@@ -240,6 +253,7 @@ class Measurement {
     heightMm: heightMm,
     tiltDeg: tiltDeg,
     confidence: confidence,
+    liquidId: liquidId ?? this.liquidId,
     reviewReason: reviewReason != null ? reviewReason() : this.reviewReason,
     imagePath: imagePath ?? this.imagePath,
     thumbnail: thumbnail ?? this.thumbnail,
@@ -254,6 +268,7 @@ class Measurement {
     id: id,
     sampleId: sampleId,
     capturedAt: capturedAt,
+    liquidId: liquidId,
     imagePath: imagePath,
   ).copyWith(thumbnail: thumbnail, imageBytes: imageBytes);
 

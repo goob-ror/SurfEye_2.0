@@ -8,6 +8,7 @@ import '../../data/format.dart';
 import '../../data/models.dart';
 import '../../ui/screen_header.dart';
 import '../../ui/surf_card.dart';
+import 'iot_section.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -56,6 +57,7 @@ class SettingsScreen extends StatelessWidget {
             ),
           ],
         ),
+        const IotSection(),
         const _StorageSection(),
       ],
     );

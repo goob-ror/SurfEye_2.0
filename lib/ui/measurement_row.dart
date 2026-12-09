@@ -146,7 +146,16 @@ class MeasurementRow extends StatelessWidget {
                   runSpacing: 4,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    ClassChip(m.classification),
+                    if (m.isWater)
+                      ClassChip(m.classification)
+                    else
+                      Text(
+                        m.liquid.name,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: t.mutedForeground,
+                        ),
+                      ),
                     if (m.needsReview) const ReviewFlag(),
                   ],
                 ),

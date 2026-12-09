@@ -8,6 +8,8 @@ import 'package:sqflite/sqflite.dart';
 /// * `images`       – the photo of each analysis: file path + size, plus a
 ///                    small thumbnail BLOB used as the list cache.
 /// * `samples`      – the user's test materials (since v3).
+///   `measurements.liquid` (since v4) is the probe liquid of each drop, for
+///   the surface free energy.
 /// * `settings`     – key/value app preferences (theme, first-run flags).
 ///
 /// Full-resolution photos live as files in the app's private storage, not as
@@ -19,7 +21,7 @@ class AppDatabase {
   final Database db;
 
   static const fileName = 'surfeye.db';
-  static const version = 3;
+  static const version = 4;
 
   static Future<AppDatabase> open({
     DatabaseFactory? factory,
@@ -58,7 +60,8 @@ class AppDatabase {
           confidence    REAL    NOT NULL,
           review_reason TEXT,
           is_demo       INTEGER NOT NULL DEFAULT 0,
-          analysis      TEXT
+          analysis      TEXT,
+          liquid        TEXT    NOT NULL DEFAULT 'water'
         )''')
       ..execute(
         'CREATE INDEX idx_measurements_captured ON measurements(captured_at)',
@@ -95,6 +98,13 @@ class AppDatabase {
       await db.execute('ALTER TABLE measurements ADD COLUMN analysis TEXT');
     }
     if (from < 3) await db.execute(_samplesTable);
+    if (from < 4) {
+      // every earlier measurement was made with water
+      await db.execute(
+        "ALTER TABLE measurements ADD COLUMN liquid TEXT NOT NULL "
+        "DEFAULT 'water'",
+      );
+    }
   }
 
   Future<String?> getSetting(String key) async {

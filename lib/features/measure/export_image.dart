@@ -14,7 +14,7 @@ import '../../ui/captured_image.dart';
 const _gallery = MethodChannel('surfeye/gallery');
 
 /// The SurfEye logo stamped on exported photos.
-const watermarkAsset = 'assets/branding/surfeye_logo.png';
+const watermarkAsset = 'assets/branding/surfeye_watermark.png';
 
 /// Watermark opacity on exported photos.
 const watermarkOpacity = 0.7;

@@ -7,6 +7,7 @@ import '../../app/theme/surf_tokens.dart';
 import '../../data/app_data.dart';
 import '../../data/format.dart';
 import '../../data/models.dart';
+import '../../engine/sfe.dart';
 import '../../ui/angle_gauge.dart';
 import '../../ui/class_chip.dart';
 import '../../ui/measurement_image.dart';
@@ -63,6 +64,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
     try {
       await repo.add(m, imagePath: m.imagePath);
       if (m.sampleId.isNotEmpty) await data.rememberSample(m.sampleId);
+      await data.rememberLiquid(m.liquidId);
       pendingCapture.value = null;
       router.go(Routes.history);
       showSurfSnack(messenger, '${m.id} disimpan ke riwayat');
@@ -78,6 +80,15 @@ class _ResultsScreenState extends State<ResultsScreen> {
       if (c != null) pendingCapture.value = c.copyWith(sampleId: sampleId);
     } else {
       context.appData.measurements.update(m.copyWith(sampleId: sampleId));
+    }
+  }
+
+  void _setLiquid(Measurement m, String liquidId) {
+    if (_isNew) {
+      final c = pendingCapture.value;
+      if (c != null) pendingCapture.value = c.copyWith(liquidId: liquidId);
+    } else {
+      context.appData.measurements.update(m.copyWith(liquidId: liquidId));
     }
   }
 
@@ -99,7 +110,8 @@ class _ResultsScreenState extends State<ResultsScreen> {
   Widget _body(BuildContext context, Measurement m, [PendingCapture? capture]) {
     final t = context.surf;
     final sample = context.samples.byId(m.sampleId);
-    final ref = sample?.reference;
+    // classes and reference ranges describe water drops
+    final ref = m.isWater ? sample?.reference : null;
     final a = m.analysis;
     String size(double mm, double? px) => px != null
         ? '${px.toStringAsFixed(0)} px'
@@ -147,6 +159,33 @@ class _ResultsScreenState extends State<ResultsScreen> {
                 ),
               ),
             ),
+          if (!m.isDemo)
+            Semantics(
+              label: 'Pilih cairan uji',
+              container: true,
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                clipBehavior: Clip.none,
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.water_drop_outlined,
+                      size: 18,
+                      color: t.mutedForeground,
+                    ),
+                    const SizedBox(width: 8),
+                    for (final l in probeLiquids) ...[
+                      FilterPill(
+                        label: l.name,
+                        selected: l.id == m.liquidId,
+                        onTap: () => _setLiquid(m, l.id),
+                      ),
+                      const SizedBox(width: 8),
+                    ],
+                  ],
+                ),
+              ),
+            ),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -155,7 +194,9 @@ class _ResultsScreenState extends State<ResultsScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      sample?.name ?? noSampleName,
+                      m.isWater
+                          ? sample?.name ?? noSampleName
+                          : '${sample?.name ?? noSampleName} · ${m.liquid.name}',
                       style: TextStyle(fontSize: 14, color: t.mutedForeground),
                     ),
                     Text(
@@ -176,11 +217,13 @@ class _ResultsScreenState extends State<ResultsScreen> {
                   ],
                 ),
               ),
-              const SizedBox(width: 12),
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: ClassChip(m.classification),
-              ),
+              if (m.isWater) ...[
+                const SizedBox(width: 12),
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: ClassChip(m.classification),
+                ),
+              ],
             ],
           ),
           AngleGauge(value: m.angle),
@@ -207,6 +250,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
               SpecTile(label: 'Kemiringan', value: deg(m.tiltDeg)),
               SpecTile(label: 'Lebar', value: size(m.widthMm, a?.widthPx)),
               SpecTile(label: 'Tinggi', value: size(m.heightMm, a?.heightPx)),
+              SpecTile(label: 'Cairan', value: m.liquid.name),
               SpecTile(
                 label: 'Referensi',
                 value: ref?.label ?? '—',

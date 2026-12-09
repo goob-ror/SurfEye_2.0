@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
 
+import '../engine/sfe.dart';
 import '../features/measure/analysis_service.dart';
 import 'db/app_database.dart';
 import 'image_store.dart';
@@ -23,9 +24,12 @@ class AppData {
     this.analysis = const EngineAnalysisService(),
     ResultOrder resultOrder = ResultOrder.nearestMean,
     String? lastSampleId,
+    String? lastLiquidId,
   }) : resultOrder = ValueNotifier(resultOrder),
        // ignore: prefer_initializing_formals
-       _lastSampleId = lastSampleId {
+       _lastSampleId = lastSampleId,
+       // ignore: prefer_initializing_formals
+       _lastLiquidId = lastLiquidId {
     this.resultOrder.addListener(
       () => database.putSetting(_orderKey, this.resultOrder.value.name),
     );
@@ -60,8 +64,20 @@ class AppData {
     await database.putSetting(_lastSampleKey, id);
   }
 
+  String? _lastLiquidId;
+
+  /// Probe liquid preselected for a new measurement: the last one saved
+  /// (a series of drops usually uses one liquid), else water.
+  String get defaultLiquidId => liquidById(_lastLiquidId ?? '').id;
+
+  Future<void> rememberLiquid(String id) async {
+    _lastLiquidId = id;
+    await database.putSetting(_lastLiquidKey, id);
+  }
+
   static const _orderKey = 'result_order';
   static const _lastSampleKey = 'last_sample';
+  static const _lastLiquidKey = 'last_liquid';
 
   /// Photo decoding + contact-angle engine.
   final AnalysisService analysis;
@@ -93,6 +109,7 @@ class AppData {
           ResultOrder.values.asNameMap()[await db.getSetting(_orderKey)] ??
           ResultOrder.nearestMean,
       lastSampleId: await db.getSetting(_lastSampleKey),
+      lastLiquidId: await db.getSetting(_lastLiquidKey),
     );
   }
 

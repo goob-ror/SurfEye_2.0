@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../engine/analysis.dart';
+import '../engine/sfe.dart';
 import 'db/app_database.dart';
 import 'image_store.dart';
 import 'mock_data.dart';
@@ -59,8 +60,35 @@ class MeasurementRepository extends ChangeNotifier {
   List<Measurement> forSample(String sampleId) =>
       _items.where((m) => m.sampleId == sampleId).toList();
 
-  SampleStats statsFor(String sampleId) =>
-      SampleStats.of(forSample(sampleId).map((m) => m.angle));
+  /// Angle statistics of [sampleId] measured with [liquidId] (water by
+  /// default: averages, classes and reference ranges are water's).
+  SampleStats statsFor(String sampleId, [String liquidId = Liquid.waterId]) =>
+      SampleStats.of(
+        forSample(sampleId)
+            .where((m) => m.liquidId == liquidId)
+            .map((m) => m.angle),
+      );
+
+  /// Mean angle per probe liquid of [sampleId], for the surface free energy.
+  /// The spread is the SD of the drops, or the fit's own uncertainty when a
+  /// liquid has a single drop.
+  List<LiquidAngle> liquidAngles(String sampleId) {
+    final byLiquid = <String, List<Measurement>>{};
+    for (final m in forSample(sampleId)) {
+      (byLiquid[m.liquidId] ??= []).add(m);
+    }
+    return [
+      for (final l in probeLiquids)
+        if (byLiquid[l.id] case final ms?)
+          () {
+            final s = SampleStats.of(ms.map((m) => m.angle));
+            final fitSd =
+                ms.map((m) => m.uncertainty).reduce((a, b) => a + b) /
+                ms.length;
+            return LiquidAngle(l, s.mean, s.n > 1 ? s.sd : fitSd, s.n);
+          }(),
+    ];
+  }
 
   /// Next free id: `M-0143` after `M-0142`.
   String nextId() {
@@ -141,16 +169,15 @@ class MeasurementRepository extends ChangeNotifier {
       _delete(_items.where((m) => m.sampleId == sampleId));
 
   /// [list] ordered by [order]. Nearest-to-mean compares each measurement
-  /// with the mean of its own sample; ties fall back to newest first.
+  /// with the mean of its own sample and liquid; ties fall back to newest first.
   List<Measurement> sorted(List<Measurement> list, ResultOrder order) {
     if (order == ResultOrder.newest) return list; // already newest first
     final means = <String, double>{};
-    double mean(String id) => means[id] ??= statsFor(id).mean;
+    double mean(Measurement m) => means['${m.sampleId}|${m.liquidId}'] ??=
+        statsFor(m.sampleId, m.liquidId).mean;
     final out = [...list];
     out.sort((a, b) {
-      final c = (a.angle - mean(a.sampleId)).abs().compareTo(
-        (b.angle - mean(b.sampleId)).abs(),
-      );
+      final c = (a.angle - mean(a)).abs().compareTo((b.angle - mean(b)).abs());
       return c != 0 ? c : b.capturedAt.compareTo(a.capturedAt);
     });
     return out;
@@ -196,6 +223,7 @@ class MeasurementRepository extends ChangeNotifier {
     'review_reason': m.reviewReason,
     'is_demo': m.isDemo ? 1 : 0,
     'analysis': m.analysis == null ? null : jsonEncode(m.analysis!.toJson()),
+    'liquid': m.liquidId,
   };
 
   static Measurement _fromRow(Map<String, Object?> r) {
@@ -214,6 +242,7 @@ class MeasurementRepository extends ChangeNotifier {
       heightMm: d('height_mm'),
       tiltDeg: d('tilt_deg'),
       confidence: d('confidence'),
+      liquidId: (r['liquid'] as String?) ?? Liquid.waterId,
       reviewReason: r['review_reason'] as String?,
       isDemo: r['is_demo'] == 1,
       imagePath: r['image_path'] as String?,
