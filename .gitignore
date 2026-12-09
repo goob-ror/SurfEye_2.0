@@ -48,3 +48,4 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+docs/SurfEye_2.0_Documentation.pdf

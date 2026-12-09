@@ -129,16 +129,22 @@ class _SfeCardState extends State<SfeCard> {
         _total(context, r.total),
         const SizedBox(height: 12),
         SpecGrid(
-          columns: 3,
+          columns: 2,
           children: [
             SpecTile(label: 'Dispersif', value: _est(r.dispersive)),
             SpecTile(label: 'Polar', value: _est(r.polar)),
-            SpecTile(
-              label: 'R²',
-              value: r.r2 == null ? '—' : r.r2!.toStringAsFixed(3),
-            ),
           ],
         ),
+        if (r.r2 != null) ...[
+          const SizedBox(height: 8),
+          Text(
+            'R² ${r.r2!.toStringAsFixed(3)} (${r.points.length} cairan)',
+            style: SurfFonts.monoStyle(
+              fontSize: 13,
+              color: context.surf.mutedForeground,
+            ),
+          ),
+        ],
         const SizedBox(height: 16),
         OwrkPlot(result: r),
         if (r.warning != null) ...[
@@ -158,7 +164,7 @@ class _SfeCardState extends State<SfeCard> {
         SpecGrid(
           columns: 2,
           children: [
-            SpecTile(label: 'Lifshitz–van der Waals', value: _est(r.lw)),
+            SpecTile(label: 'LW (dispersif)', value: _est(r.lw)),
             SpecTile(label: 'Asam–basa', value: _est(r.acidBase)),
             SpecTile(label: 'Asam (γ⁺)', value: _est(r.acid)),
             SpecTile(label: 'Basa (γ⁻)', value: _est(r.base)),
