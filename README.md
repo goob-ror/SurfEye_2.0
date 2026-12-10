@@ -33,3 +33,5 @@ flutter run
 ```
 ## Credits
 SurfEye Team
+## License
+Licensed under the [Apache License 2.0](LICENSE). SurfEye has been a registered work (HKI, DJKI) since version 1.0 (EC002026179003, 21 September 2026). See [NOTICE](NOTICE).
